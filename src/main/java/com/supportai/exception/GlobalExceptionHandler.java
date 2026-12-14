@@ -6,8 +6,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.supportai.dto.ApiErrorResponse;
+
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.security.access.AccessDeniedException;
 
 import java.util.stream.Collectors;
@@ -16,6 +20,59 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+	
+	
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(
+	        IllegalArgumentException ex) {
+
+	    ApiErrorResponse response =
+	            ApiErrorResponse.builder()
+	                    .success(false)
+	                    .message(ex.getMessage())
+	                    .timestamp(LocalDateTime.now())
+	                    .build();
+
+	    return ResponseEntity
+	            .badRequest()
+	            .body(response);
+	}
+	
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
+	        MethodArgumentTypeMismatchException ex) {
+
+		String message;
+
+		if (ex.getRequiredType() != null
+		        && ex.getRequiredType().isEnum()) {
+
+		    Object[] constants =
+		            ex.getRequiredType().getEnumConstants();
+
+		    message = "Invalid value for parameter '"
+		            + ex.getName()
+		            + "'. Allowed values: "
+		            + java.util.Arrays.toString(constants);
+
+		} else {
+
+		    message = "Invalid value for parameter '"
+		            + ex.getName()
+		            + "'";
+		}
+
+	    return ResponseEntity
+	            .badRequest()
+	            .body(
+	                    ApiErrorResponse.builder()
+	                            .success(false)
+	                            .message(message)
+	                            .timestamp(LocalDateTime.now())
+	                            .build()
+	            );
+	}
+	
 	
 	@ExceptionHandler(AccessDeniedException.class)
 	public ResponseEntity<ApiErrorResponse> handleAccessDenied(
