@@ -1,0 +1,46 @@
+services:
+
+  mysql:
+    image: mysql:8.4
+    container_name: supportai-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: supportai_db
+
+    volumes:
+      - supportai_mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+
+  supportai-backend:
+    build: .
+    container_name: supportai-backend
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/supportai_db?createDatabaseIfNotExist=true
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      JWT_SECRET: VGhpc0lzQVN1cHBvcnRBSS1KV1RTZWNyZXRLZXlGb3JEZXZlbG9wbWVudA==
+      JWT_EXPIRATION: 86400000
+
+      AI_BASE_URL: http://host.docker.internal:11434
+      AI_MODEL: llama3.2
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+
+volumes:
+  supportai_mysql_data:
